@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/track.dart';
+import '../services/offline_cache.dart';
 import '../services/player_handler.dart';
 import '../state/library.dart';
 
@@ -24,6 +25,8 @@ class TrackTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final library = context.watch<Library>();
     final favorite = library.isFavorite(track.id);
+    final offline = context.watch<OfflineCache>();
+    final downloaded = offline.isDownloaded(track.id);
 
     return ListTile(
       leading: ClipRRect(
@@ -67,6 +70,8 @@ class TrackTile extends StatelessWidget {
               _showPlaylistPicker(context, library, track);
             case 'remove':
               onRemove?.call();
+            case 'dl':
+              _toggleDownload(context, track, downloaded);
           }
         },
         itemBuilder: (_) => [
@@ -103,9 +108,47 @@ class TrackTile extends StatelessWidget {
                 ],
               ),
             ),
+          PopupMenuItem(
+            value: 'dl',
+            child: Row(
+              children: [
+                Icon(
+                    downloaded
+                        ? Icons.download_done
+                        : Icons.download_outlined,
+                    color: downloaded ? Colors.greenAccent : Colors.white70,
+                    size: 20),
+                const SizedBox(width: 10),
+                Text(downloaded ? 'Скачан — в Офлайн' : 'Скачать офлайн',
+                    style: const TextStyle(color: Colors.white)),
+              ],
+            ),
+          ),
         ],
       ),
     );
+  }
+
+  void _toggleDownload(BuildContext context, Track track, bool downloaded) async {
+    final cache = OfflineCache.instance;
+    try {
+      if (downloaded) {
+        await cache.remove(track.id);
+      } else {
+        await cache.download(track);
+      }
+    } catch (_) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(downloaded
+                ? 'Не удалось удалить файл'
+                : 'Не удалось скачать трек'),
+            backgroundColor: const Color(0xFF2A2A32),
+          ),
+        );
+      }
+    }
   }
 
   void _showPlaylistPicker(BuildContext context, Library library, Track track) {

@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 
 import 'screens/favorites_screen.dart';
 import 'screens/home_screen.dart';
+import 'screens/offline_screen.dart';
 import 'screens/playlists_screen.dart';
 import 'screens/search_screen.dart';
+import 'services/offline_cache.dart';
 import 'services/player_handler.dart';
 import 'state/library.dart';
 import 'widgets/mini_player.dart';
@@ -19,9 +21,15 @@ Future<void> main() async {
   final library = Library();
   await library.load();
 
+  final offline = OfflineCache.instance;
+  await offline.init();
+
   runApp(
-    ChangeNotifierProvider.value(
-      value: library,
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: library),
+        ChangeNotifierProvider.value(value: offline),
+      ],
       child: const FreeMusicApp(),
     ),
   );
@@ -71,7 +79,7 @@ class RootScreen extends StatefulWidget {
 class _RootScreenState extends State<RootScreen> {
   int _tab = 0;
 
-  static const _titles = ['Каталог', 'Поиск', 'Избранное', 'Плейлисты'];
+  static const _titles = ['Каталог', 'Поиск', 'Избранное', 'Плейлисты', 'Офлайн'];
 
   @override
   Widget build(BuildContext context) {
@@ -91,6 +99,7 @@ class _RootScreenState extends State<RootScreen> {
                 SearchScreen(),
                 FavoritesScreen(),
                 PlaylistsScreen(),
+                OfflineScreen(),
               ],
             ),
           ),
@@ -109,6 +118,9 @@ class _RootScreenState extends State<RootScreen> {
               icon: Icon(Icons.favorite_border), label: 'Избранное'),
           BottomNavigationBarItem(
               icon: Icon(Icons.queue_music), label: 'Плейлисты'),
+          BottomNavigationBarItem(
+              icon: Icon(Icons.download_for_offline_outlined),
+              label: 'Офлайн'),
         ],
       ),
     );

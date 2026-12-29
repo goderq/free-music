@@ -5,6 +5,7 @@ import 'package:just_audio/just_audio.dart';
 
 import '../models/track.dart';
 import 'music_api.dart';
+import 'offline_cache.dart';
 
 /// Обработчик воспроизведения: just_audio + audio_service.
 /// Обеспечивает фоновое воспроизведение, управление с экрана блокировки
@@ -75,7 +76,13 @@ class PlayerHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     queue.add(_tracks.map(_mediaItem).toList());
     mediaItem.add(_mediaItem(track));
     try {
-      await _player.setAudioSource(AudioSource.uri(Uri.parse(track.streamUrl)));
+      // Офлайн-файл важнее сети: играем с кэша, если трек скачан.
+      final local = OfflineCache.instance.pathFor(track.id);
+      if (local != null) {
+        await _player.setAudioSource(AudioSource.file(local));
+      } else {
+        await _player.setAudioSource(AudioSource.uri(Uri.parse(track.streamUrl)));
+      }
       await _player.play();
     } catch (_) {
       // Нет доступа к файлу — пробуем следующий трек.

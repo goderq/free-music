@@ -12,20 +12,65 @@ class MusicApi {
   static const _userAgent =
       'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15';
 
-  /// Доступные разделы каталога.
+  /// Разделы каталога. Каждый раздел — набор путей страниц Mixkit:
+  /// жанров, настроений и тегов (все проверены, отдают mp3-карточки).
   static const sections = <CatalogSection>[
-    CatalogSection('Популярное', ''),
-    CatalogSection('Новое', '?sort=new'),
-    CatalogSection('Рок', 'rock'),
-    CatalogSection('Джаз', 'jazz'),
-    CatalogSection('Электроника', 'electronic'),
-    CatalogSection('Хип-хоп', 'hip-hop'),
-    CatalogSection('Классика', 'classical'),
-    CatalogSection('Метал', 'metal'),
-    CatalogSection('Инди', 'indie'),
-    CatalogSection('Блюз', 'blues'),
-    CatalogSection('Регги', 'reggae'),
-    CatalogSection('Фолк', 'folk'),
+    CatalogSection('Популярное', ['']),
+    CatalogSection('Новое', ['?sort=new']),
+    CatalogSection('Рок', [
+      'rock', 'classic-rock', 'hard-rock', 'blues-rock',
+      'rock-and-roll', 'psychedelic-rock', 'surf', 'post-rock',
+    ]),
+    CatalogSection('Метал', ['metal', 'nu-metal']),
+    CatalogSection('Джаз', [
+      'jazz', 'acid-jazz', 'jazz-funk', 'jazz-fusion', 'jazz-rock',
+      'nu-jazz', 'swing', 'bossa-nova', 'jazz-blues',
+    ]),
+    CatalogSection('Электроника', [
+      'electronic', 'electronica', 'edm', 'downtempo', 'techno', 'house',
+      'deep-house', 'tech-house', 'trance', 'electro-house', 'dubstep',
+      'future-bass', 'breakbeat',
+    ]),
+    CatalogSection('Хип-хоп', ['hip-hop', 'trap', 'grime']),
+    CatalogSection('Классика', [
+      'classical', 'film-and-orchestral', 'orchestral-hybrid', 'medieval',
+      'gregorian-chant', 'new-age', 'minimalism',
+    ]),
+    CatalogSection('Инди', ['indie', 'indie-pop', 'indie-folk', 'dream-pop']),
+    CatalogSection('Блюз', ['blues', 'blues-rock', 'soul', 'neo-soul']),
+    CatalogSection('Фолк', [
+      'folk', 'folk-pop', 'folktronica', 'contemporary-folk', 'bluegrass',
+      'americana',
+    ]),
+    CatalogSection('Поп', [
+      'pop', 'dance-pop', 'synthpop', 'electropop', 'latin-pop',
+      'orchestral-pop',
+    ]),
+    CatalogSection('Кантри', ['country', 'country-rock', 'cowboy-western', 'rockabilly']),
+    CatalogSection('Фанк и диско', ['funk', 'funk-rock', 'disco']),
+    CatalogSection('R&B', ['contemporary-r-and-b']),
+    CatalogSection('Мировая', ['world', 'world-fusion', 'traditional']),
+    CatalogSection('Латина', ['reggaeton', 'latin']),
+    CatalogSection('Саундтреки', [
+      'film-score', 'trailer-music', 'corporate-music', 'underscore',
+    ]),
+    CatalogSection('Эмбиент', ['ambient', 'atmospheres', 'drone-music', 'lo-fi-beats']),
+    CatalogSection('Лоунж', ['lounge', 'chillout', 'easy-listening']),
+    CatalogSection('Радостное', ['mood/happy', 'mood/cheerful', 'mood/joyful', 'mood/upbeat']),
+    CatalogSection('Грустное', ['mood/sad', 'mood/melancholic', 'mood/lonely']),
+    CatalogSection('Романтика', ['mood/romantic', 'mood/affectionate', 'mood/tender']),
+    CatalogSection('Энергия', ['mood/energetic', 'mood/driving', 'mood/powerful']),
+    CatalogSection('Спокойствие', [
+      'mood/calm', 'mood/peaceful', 'mood/relaxed', 'mood/serene',
+      'mood/meditative',
+    ]),
+    CatalogSection('Мрачное', ['mood/dark', 'mood/menacing', 'mood/suspenseful']),
+    CatalogSection('Лето', ['tag/summer', 'tag/beach', 'tag/sea']),
+    CatalogSection('Вечеринка', ['tag/parties', 'tag/nightlife']),
+    CatalogSection('В дорогу', ['tag/road-trip', 'tag/travel']),
+    CatalogSection('Рождество', ['tag/christmas']),
+    CatalogSection('Тренировка', ['tag/workout', 'tag/sports']),
+    CatalogSection('Любовь', ['tag/love']),
   ];
 
   /// Поиск по названию/исполнителю/тегу.
@@ -37,11 +82,25 @@ class MusicApi {
     return _fetchPage(uri);
   }
 
-  /// Каталог раздела.
+  /// Каталог раздела: загружает все пути раздела параллельно, снимает дубли.
   Future<List<Track>> section(CatalogSection section, {int page = 1}) async {
     if (page > 1) return [];
-    final uri = Uri.parse('$_base/free-stock-music/${section.path}');
-    return _fetchPage(uri);
+    final results = await Future.wait(
+        section.paths.map((p) => _fetchPage(_uriFor(p))));
+    final seen = <String>{};
+    final merged = <Track>[];
+    for (final list in results) {
+      for (final t in list) {
+        if (seen.add(t.id)) merged.add(t);
+      }
+    }
+    return merged;
+  }
+
+  Uri _uriFor(String path) {
+    const base = '$_base/free-stock-music/';
+    if (path.isEmpty || path.startsWith('?')) return Uri.parse('$base$path');
+    return Uri.parse('$base$path/');
   }
 
   Future<List<Track>> _fetchPage(Uri uri) async {
@@ -116,6 +175,6 @@ class MusicApi {
 
 class CatalogSection {
   final String title;
-  final String path;
-  const CatalogSection(this.title, this.path);
+  final List<String> paths;
+  const CatalogSection(this.title, this.paths);
 }
