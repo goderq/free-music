@@ -4,7 +4,7 @@ import 'package:audio_service/audio_service.dart';
 import 'package:just_audio/just_audio.dart';
 
 import '../models/track.dart';
-import 'archive_api.dart';
+import 'music_api.dart';
 
 /// Обработчик воспроизведения: just_audio + audio_service.
 /// Обеспечивает фоновое воспроизведение, управление с экрана блокировки
@@ -69,7 +69,7 @@ class PlayerHandler extends BaseAudioHandler with QueueHandler, SeekHandler {
     var track = current!;
     mediaItem.add(_mediaItem(track));
     // Лениво получаем прямую ссылку на файл.
-    track = await ArchiveApi.instance.resolve(track);
+    track = await MusicApi.instance.resolve(track);
     if (current?.id != track.id) return; // очередь сменилась, пока ждали
     _tracks[_index] = track;
     queue.add(_tracks.map(_mediaItem).toList());

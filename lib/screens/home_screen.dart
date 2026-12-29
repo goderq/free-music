@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/track.dart';
-import '../services/archive_api.dart';
+import '../services/music_api.dart';
 import '../widgets/track_tile.dart';
 
 /// Каталог: разделы (Популярное, Новое, жанры) с подгрузкой страниц.
@@ -53,8 +53,8 @@ class _HomeScreenState extends State<HomeScreen>
     if (!_hasMore) return;
     setState(() => _loading = true);
     try {
-      final result = await ArchiveApi.instance
-          .section(ArchiveApi.sections[_sectionIndex], page: _page);
+      final result = await MusicApi.instance
+          .section(MusicApi.sections[_sectionIndex], page: _page);
       if (!mounted) return;
       setState(() {
         _tracks.addAll(result);
@@ -82,13 +82,13 @@ class _HomeScreenState extends State<HomeScreen>
           child: ListView.builder(
             scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
-            itemCount: ArchiveApi.sections.length,
+            itemCount: MusicApi.sections.length,
             itemBuilder: (context, i) {
               final selected = i == _sectionIndex;
               return Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: ChoiceChip(
-                  label: Text(ArchiveApi.sections[i].title),
+                  label: Text(MusicApi.sections[i].title),
                   selected: selected,
                   onSelected: (_) => _selectSection(i),
                   selectedColor: const Color(0xFF7C5CFF),

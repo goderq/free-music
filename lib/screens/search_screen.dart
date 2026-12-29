@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../models/track.dart';
-import '../services/archive_api.dart';
+import '../services/music_api.dart';
 import '../widgets/track_tile.dart';
 
 /// Поиск по каталогу свободной музыки.
@@ -47,7 +47,7 @@ class _SearchScreenState extends State<SearchScreen>
         _loading = true;
         _searched = true;
       });
-      final result = await ArchiveApi.instance.search(text);
+      final result = await MusicApi.instance.search(text);
       if (!mounted) return;
       setState(() {
         _results = result;
