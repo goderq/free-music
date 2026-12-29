@@ -11,10 +11,10 @@ jobs:
 
   retry-1:
     needs: build
-    if: failure()
+    if: ${{ !success() }}
     uses: ./.github/workflows/ios-build.yml
 
   retry-2:
     needs: retry-1
-    if: failure()
+    if: ${{ !success() }}
     uses: ./.github/workflows/ios-build.yml
